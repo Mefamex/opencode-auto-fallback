@@ -23,9 +23,13 @@ _Normalde boş._
 
 ## 2. Active Sprint
 
-- [ ] **1. Upstream'e PR: issue #12 düzeltmesi**
-  - [ ] Fork dalından HyeokjaeLee/opencode-auto-fallback'e PR aç (kullanıcı onayı ile)
-  - [ ] PR açıklaması: kanıt + test özeti
+- [x] **1. Upstream'e PR: issue #12 düzeltmesi** → https://github.com/HyeokjaeLee/opencode-auto-fallback/pull/13
+  - [x] `Mefamex:pr/fix-12` dalından PR açıldı
+  - [x] PR açıklaması: kanıt + test özeti
+
+- [ ] **2. Upstream PR #13 takibi**
+  - [ ] Maintainer yorum/inceleme isterse yanıtla
+  - [ ] Merge edilirse yerel zinciri upstream sürümüne geçir
 
 ---
 
