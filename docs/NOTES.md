@@ -19,6 +19,10 @@
 - **Config yükleme:** `loadConfig()` plugin `setup` sırasında çağrılır. `autoUpdate: true` config dosyasını İZLEMEZ. Fork'ta `watchConfig()` eklendi: `fs.watchFile` (500 ms polling) + 100 ms debounce ile atomic save'ler de yakalanır; V2 adaptörü değişiklikte config'i tazeler ve agent kayıtlarını yeniler. `enabled:false` iken başlatılan servis yeniden etkinleştirmeyi görmez (hook'lar o anda kayıtsız) - restart gerekir.
 - **`opencode service restart`** çalışan shell'i öldürür (komut "aborted" döner) ama servis yeniden başlar; sonucu `fallback.log`'dan doğrula.
 - **`fs.watchFile` ilk stat'ı almadan dosya değişirse değişiklik görülmez** - testlerde izleyici başladıktan sonra 150 ms bekleniyor.
+- **Bozuk/yarım JSON:** `watchConfig` parse edilemeyen snapshot'ta callback çağırmaz; son iyi config korunur (hardening PR #5).
+- **Runtime disable:** `config.enabled` false olursa V2 retry hook karara dokunmaz, OpenCode'un kendi retry politikası geçerli olur. `enabled:false` iken başlayan servis sonradan enable'ı görmez (hook'lar kayıtsız) - restart gerekir.
+- **Cooldown alt sınırı:** fallback yolunda `cooldownMs` en az 1000 ms; 0 verilirse retry döngüsü koruması devre dışı kalırdı.
+- **Kısmi hata:** `switchModel` başarılıysa sonraki "Continue" prompt'u düşse bile fallback başarılı sayılır (model zaten değişti); switchModel düşerse aktif fallback parametreleri temizlenir.
 
 ## Model Ecosystem Constraints
 
