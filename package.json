@@ -28,6 +28,7 @@
     "lint:fix": "eslint --fix .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "sync-models": "bun scripts/sync-models.ts",
     "check": "tsc --noEmit && eslint . && prettier --check ."
   },
   "keywords": [
