@@ -60,14 +60,18 @@ export function syncChains(
       : Object.values(chains).flat().map(modelKeyOf),
   );
 
-  report.newFree = available
-    .filter(
-      (m) =>
-        m.free &&
-        (options?.newFreeProvider === undefined || m.providerID === options.newFreeProvider) &&
-        !used.has(availableKey(m)),
-    )
-    .map(availableKey);
+  report.newFree = [
+    ...new Set(
+      available
+        .filter(
+          (m) =>
+            m.free &&
+            (options?.newFreeProvider === undefined || m.providerID === options.newFreeProvider) &&
+            !used.has(availableKey(m)),
+        )
+        .map(availableKey),
+    ),
+  ];
 
   if (options?.addNew && report.newFree.length > 0) {
     const target = options.addTo ?? "defaultFallback";

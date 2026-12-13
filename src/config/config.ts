@@ -167,7 +167,12 @@ export function watchConfig(
     if (timer) clearTimeout(timer);
     timer = setTimeout(() => {
       timer = undefined;
-      onChange(readConfigAt(configPath));
+      try {
+        // Half-written or invalid JSON keeps the last good config.
+        onChange(parseConfigContent(readFileSync(configPath, "utf-8")));
+      } catch {
+        // Ignore unreadable/unparsable snapshots; the next write retries.
+      }
     }, debounceMs);
   };
 
@@ -181,35 +186,38 @@ export function watchConfig(
 
 function readConfigAt(configPath: string): FallbackConfig {
   try {
-    const content = readFileSync(configPath, "utf-8");
-    const raw = JSON.parse(content) as RawConfig;
-
-    const agents: Record<string, AgentConfig> = {};
-    if (raw.agents) {
-      for (const [name, ac] of Object.entries(raw.agents)) {
-        agents[name] = {
-          fallback: ac.fallback,
-          largeContextModel: ac.largeContextModel,
-          minContextRatio: ac.minContextRatio,
-        };
-      }
-    }
-
-    return {
-      enabled: raw.enabled ?? DEFAULT_CONFIG.enabled,
-      autoUpdate: raw.autoUpdate ?? DEFAULT_CONFIG.autoUpdate,
-      defaultFallback: raw.defaultFallback ?? DEFAULT_CONFIG.defaultFallback,
-      defaultLargeContextModel:
-        raw.defaultLargeContextModel ?? DEFAULT_CONFIG.defaultLargeContextModel,
-      defaultMinContextRatio: raw.defaultMinContextRatio ?? DEFAULT_CONFIG.defaultMinContextRatio,
-      agents,
-      cooldownMs: raw.cooldownMs ?? DEFAULT_CONFIG.cooldownMs,
-      maxRetries: raw.maxRetries ?? DEFAULT_CONFIG.maxRetries,
-      logging: raw.logging ?? DEFAULT_CONFIG.logging,
-    };
+    return parseConfigContent(readFileSync(configPath, "utf-8"));
   } catch {
     return DEFAULT_CONFIG;
   }
+}
+
+function parseConfigContent(content: string): FallbackConfig {
+  const raw = JSON.parse(content) as RawConfig;
+
+  const agents: Record<string, AgentConfig> = {};
+  if (raw.agents) {
+    for (const [name, ac] of Object.entries(raw.agents)) {
+      agents[name] = {
+        fallback: ac.fallback,
+        largeContextModel: ac.largeContextModel,
+        minContextRatio: ac.minContextRatio,
+      };
+    }
+  }
+
+  return {
+    enabled: raw.enabled ?? DEFAULT_CONFIG.enabled,
+    autoUpdate: raw.autoUpdate ?? DEFAULT_CONFIG.autoUpdate,
+    defaultFallback: raw.defaultFallback ?? DEFAULT_CONFIG.defaultFallback,
+    defaultLargeContextModel:
+      raw.defaultLargeContextModel ?? DEFAULT_CONFIG.defaultLargeContextModel,
+    defaultMinContextRatio: raw.defaultMinContextRatio ?? DEFAULT_CONFIG.defaultMinContextRatio,
+    agents,
+    cooldownMs: raw.cooldownMs ?? DEFAULT_CONFIG.cooldownMs,
+    maxRetries: raw.maxRetries ?? DEFAULT_CONFIG.maxRetries,
+    logging: raw.logging ?? DEFAULT_CONFIG.logging,
+  };
 }
 
 function getAgentKey(

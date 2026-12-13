@@ -33,6 +33,7 @@ import type { FallbackConfig, FallbackModel } from "@/config/types";
 import { classifyError, isPermanentRateLimitMessage } from "@/core/decision";
 import {
   cleanupSession,
+  clearActiveFallbackParams,
   getAndClearFallbackParams,
   getCurrentModel,
   getSessionOriginalAgent,
@@ -217,6 +218,11 @@ async function handleRetry(
 ): Promise<void> {
   const { sessionID, error } = event;
 
+  if (!config.enabled) {
+    // Disabled at runtime: leave OpenCode's own retry policy untouched.
+    return;
+  }
+
   if (isCooldownActive(sessionID)) {
     event.decision = { retry: false };
     return;
@@ -279,9 +285,11 @@ async function triggerFallback(
   const currentModel = getCurrentModel(sessionID);
   const originalAgent = getSessionOriginalAgent(sessionID) ?? agent;
 
-  activateCooldown(sessionID, config.cooldownMs);
+  // A zero cooldown would disable the retry-loop guards; keep a floor.
+  const cooldownMs = Math.max(config.cooldownMs, 1000);
+  activateCooldown(sessionID, cooldownMs);
   if (currentModel) {
-    markModelCooldown(currentModel.providerID, currentModel.modelID, config.cooldownMs);
+    markModelCooldown(currentModel.providerID, currentModel.modelID, cooldownMs);
   }
 
   const chain = getFallbackChain(config, originalAgent);
@@ -310,21 +318,16 @@ async function applyFallbackModel(
   logger: Logger,
   ctx: V2ContextLike,
 ): Promise<boolean> {
+  const modelRef: V2ModelRef =
+    model.variant !== undefined
+      ? { id: model.modelID, providerID: model.providerID, variant: model.variant }
+      : { id: model.modelID, providerID: model.providerID };
+
+  setActiveFallbackParams(sessionID, model);
   try {
-    setActiveFallbackParams(sessionID, model);
-    const modelRef: V2ModelRef =
-      model.variant !== undefined
-        ? { id: model.modelID, providerID: model.providerID, variant: model.variant }
-        : { id: model.modelID, providerID: model.providerID };
     await ctx.session.switchModel({ sessionID, model: modelRef });
-    await ctx.session.prompt({ sessionID, text: LARGE_CONTEXT_CONTINUATION });
-    await logger.info("V2 fallback switched model", {
-      sessionID,
-      model: formatModelKey(model),
-      reason,
-    });
-    return true;
   } catch (err) {
+    clearActiveFallbackParams(sessionID);
     await logger.warn("V2 fallback switch failed", {
       sessionID,
       model: formatModelKey(model),
@@ -333,6 +336,24 @@ async function applyFallbackModel(
     });
     return false;
   }
+
+  try {
+    await ctx.session.prompt({ sessionID, text: LARGE_CONTEXT_CONTINUATION });
+  } catch (err) {
+    // The model is already switched; a failed continuation must not undo it.
+    await logger.warn("V2 fallback continuation failed after switch", {
+      sessionID,
+      model: formatModelKey(model),
+      error: serializeError(err),
+    });
+  }
+
+  await logger.info("V2 fallback switched model", {
+    sessionID,
+    model: formatModelKey(model),
+    reason,
+  });
+  return true;
 }
 
 async function subscribeEvents(
