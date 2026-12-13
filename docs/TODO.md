@@ -1,0 +1,42 @@
+# TODO — opencode-auto-fallback (Mefamex fork)
+
+> **Context Anchor:**
+> OpenCode için otomatik model fallback eklentisinin Mefamex fork'u. Hedef: upstream issue #12'yi (fallback başarılı olsa da 429 hatasının ACP katmanına sızması) düzeltmek, `fallback.json` için hot-reload eklemek ve free model listesi döndükçe zincirin senkronlanmasını sağlamak. Upstream: HyeokjaeLee/opencode-auto-fallback (MIT).
+
+---
+
+## Agent and Developer Rules
+
+- **Sequential Execution:** Active Sprint'i yukarıdan aşağıya takip et.
+- **No Guessing:** Doğrulanmamış varsayımla kod yazma; açık kararlar `docs/ASK.md`'ye (gerekirse), kısıtlar `docs/NOTES.md`'ye.
+- **Red Lines:** `sudo` yok, istenmeyen refactor yok, açık onay olmadan `git push` yok.
+- **Verification Rule:** Her iş `bun run check` + `bunx vitest run` (exit 0) ile kanıtlanmadan "bitti" sayılmaz; `docs/TODO.DONE.md`'ye komut + kısa sonuç yazılır.
+- **Archiving Rule:** Biten iş `TODO.md`'den çıkar, tarih + doğrulama özetiyle `docs/TODO.DONE.md`'nin başına eklenir.
+
+---
+
+## 1. Developer Quick Inbox
+*Normalde boş.*
+
+---
+
+## 2. Active Sprint
+
+- [ ] **1. Upstream'e PR: issue #12 düzeltmesi**
+  - [ ] Fork dalı aç, commit'leri push et (kullanıcı onayı ile)
+  - [ ] PR açıklaması: kanıt + test özeti
+
+---
+
+## 3. High Priority
+
+- [ ] `docs/fallback.schema.json`'u yeni option'larla senkronla (gerekirse)
+
+## 4. Backlog
+
+- [ ] Runtime auto-prune: `ctx.model.list()` ile mevcut olmayan modelleri çalışma anında atla (şu an `scripts/sync-models.ts` ile manuel/otomatik çözüm var)
+- [ ] V1 adaptörüne de config hot-reload ekle (şu an sadece V2)
+
+## 5. Future Roadmap
+
+- [ ] V2 adaptöründe large-context desteği (V2 API'si izin verirse)
