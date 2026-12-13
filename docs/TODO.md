@@ -24,7 +24,7 @@ _Normalde boş._
 ## 2. Active Sprint
 
 - [ ] **1. Upstream'e PR: issue #12 düzeltmesi**
-  - [ ] Fork dalı aç, commit'leri push et (kullanıcı onayı ile)
+  - [ ] Fork dalından HyeokjaeLee/opencode-auto-fallback'e PR aç (kullanıcı onayı ile)
   - [ ] PR açıklaması: kanıt + test özeti
 
 ---

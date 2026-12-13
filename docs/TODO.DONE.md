@@ -6,6 +6,7 @@
 
 ## 2026-12-13
 
+- **Fork PR'ları (Mefamex/opencode-auto-fallback):** #1 docs, #2 fix #12, #3 config hot-reload, #4 model chain sync - hepsi açıldı ve merge edildi. Merge sonrası içerik `backup/main-20261213` ile birebir doğrulandı.
 - **Issue #12 düzeltmesi (V2):** Fallback geçişi başarılıysa retry hook artık `{ retry: true, delay: 0 }` döndürüyor; orijinal 429 hatası çağırana yayılmıyor. Geçiş başarısızsa `{ retry: false }` korunuyor.
   - Doğrulama: `bunx vitest run` → 21 dosya, 215 test ✅; `bun run check` ✅ (tsc + eslint + prettier).
   - Regresyon testi: `src/__tests__/v2-retry.test.ts` (önce kırmızı doğrulandı: `{ retry: false }` vs beklenen `{ retry: true, delay: 0 }`).
