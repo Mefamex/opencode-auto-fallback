@@ -16,7 +16,8 @@
 ---
 
 ## 1. Developer Quick Inbox
-*Normalde boş.*
+
+_Normalde boş._
 
 ---
 
