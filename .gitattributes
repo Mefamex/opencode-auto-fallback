@@ -1,0 +1,28 @@
+# Cross-platform EOL, binary protection, merge=union for append-only logs.
+# Adapted for opencode-auto-fallback from mfmx-project-conventions.
+
+# --- 1. Baseline ---
+* text=auto eol=lf
+
+.gitattributes text eol=lf
+.gitignore     text eol=lf
+
+# --- 2. Strict LF ---
+*.sh           text eol=lf
+*.json         text eol=lf
+*.md           text eol=lf
+*.ts           text eol=lf
+*.mjs          text eol=lf
+
+# --- 3. Binary files ---
+*.png          binary
+*.jpg          binary
+*.gif          binary
+*.ico          binary
+*.pdf          binary
+*.zip          binary
+*.gz           binary
+
+# --- 4. Parallel work (merge=union) ---
+# Only for append-only markdown logs; never for code, JSON or lockfiles.
+docs/TODO.DONE.md merge=union
