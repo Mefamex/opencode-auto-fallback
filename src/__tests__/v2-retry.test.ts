@@ -15,6 +15,8 @@ const hoisted = vi.hoisted(() => {
     agents: {
       "v2-retry-agent": { fallback: ["zai/glm-5.1"] },
       "v2-retry-agent-b": { fallback: ["zai/glm-5.2"] },
+      "v2-retry-agent-c": { fallback: ["zai/glm-5.3"] },
+      "v2-retry-agent-d": { fallback: ["zai/glm-5.4"] },
     },
     cooldownMs: 60000,
     maxRetries: 2,
@@ -78,6 +80,7 @@ function makeRetryEvent(overrides?: Partial<RetryEvent>): RetryEvent {
 }
 
 afterEach(() => {
+  hoisted.config.enabled = true;
   cleanupSession("ses_retry_test");
   removeSession("ses_retry_test");
   vi.restoreAllMocks();
@@ -109,6 +112,88 @@ describe("V2 retry hook after fallback switch (issue #12)", () => {
     await ctx.hooks.retry(event);
 
     expect(ctx.switchModel).toHaveBeenCalled();
+    expect(event.decision).toEqual({ retry: false });
+
+    cleanup();
+  });
+
+  it("keeps the request retryable on an immediate error (e.g. 403)", async () => {
+    const ctx = createMockV2Context();
+    const cleanup = await setupV2(ctx as never);
+
+    const event = makeRetryEvent({
+      agent: "v2-retry-agent-c",
+      error: { type: "provider.error", message: "Forbidden", status: 403 },
+    });
+    await ctx.hooks.retry(event);
+
+    expect(ctx.switchModel).toHaveBeenCalled();
+    expect(event.decision).toEqual({ retry: true, delay: 0 });
+
+    cleanup();
+  });
+
+  it("keeps the request retryable after backoff is exhausted", async () => {
+    const ctx = createMockV2Context();
+    const cleanup = await setupV2(ctx as never);
+    const error = { type: "provider.error", message: "Internal error", status: 500 };
+
+    const first = makeRetryEvent({ agent: "v2-retry-agent-b", error });
+    await ctx.hooks.retry(first);
+    expect(first.decision).toMatchObject({ retry: true });
+
+    const second = makeRetryEvent({ agent: "v2-retry-agent-b", error });
+    await ctx.hooks.retry(second);
+    expect(second.decision).toMatchObject({ retry: true });
+
+    const third = makeRetryEvent({ agent: "v2-retry-agent-b", error });
+    await ctx.hooks.retry(third);
+    expect(ctx.switchModel).toHaveBeenCalled();
+    expect(third.decision).toEqual({ retry: true, delay: 0 });
+
+    cleanup();
+  });
+
+  it("enters cooldown after a switch and stops acting on further errors", async () => {
+    const ctx = createMockV2Context();
+    const cleanup = await setupV2(ctx as never);
+
+    const first = makeRetryEvent();
+    await ctx.hooks.retry(first);
+    const callsAfterFirst = ctx.switchModel.mock.calls.length;
+
+    const second = makeRetryEvent();
+    await ctx.hooks.retry(second);
+
+    expect(second.decision).toEqual({ retry: false });
+    expect(ctx.switchModel.mock.calls.length).toBe(callsAfterFirst);
+
+    cleanup();
+  });
+
+  it("still retries when the continuation prompt fails after a successful switch", async () => {
+    const ctx = createMockV2Context();
+    ctx.prompt.mockRejectedValue(new Error("prompt rejected"));
+    const cleanup = await setupV2(ctx as never);
+
+    const event = makeRetryEvent({ agent: "v2-retry-agent-d" });
+    await ctx.hooks.retry(event);
+
+    expect(ctx.switchModel).toHaveBeenCalled();
+    expect(event.decision).toEqual({ retry: true, delay: 0 });
+
+    cleanup();
+  });
+
+  it("leaves OpenCode's own decision untouched when disabled at runtime", async () => {
+    const ctx = createMockV2Context();
+    const cleanup = await setupV2(ctx as never);
+    hoisted.config.enabled = false;
+
+    const event = makeRetryEvent();
+    await ctx.hooks.retry(event);
+
+    expect(ctx.switchModel).not.toHaveBeenCalled();
     expect(event.decision).toEqual({ retry: false });
 
     cleanup();

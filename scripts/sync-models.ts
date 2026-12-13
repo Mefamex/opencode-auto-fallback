@@ -10,7 +10,7 @@
  * The live list comes from the local OpenCode server (`opencode api get /api/model`).
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
@@ -45,11 +45,15 @@ function loadLiveModels(): AvailableModel[] {
   });
   const parsed = JSON.parse(output) as { data?: LiveModel[] } | LiveModel[];
   const models = Array.isArray(parsed) ? parsed : (parsed.data ?? []);
-  return models.map((model) => ({
-    providerID: model.providerID,
-    id: model.id,
-    free: (model.cost ?? []).every((tier) => tier.input === 0 && tier.output === 0),
-  }));
+  return models.map((model) => {
+    const tiers = model.cost ?? [];
+    return {
+      providerID: model.providerID,
+      id: model.id,
+      // Unknown cost is NOT treated as free: only an all-zero, non-empty tier list is.
+      free: tiers.length > 0 && tiers.every((tier) => tier.input === 0 && tier.output === 0),
+    };
+  });
 }
 
 function main(): void {
@@ -92,8 +96,15 @@ function main(): void {
       if (agent) agent.fallback = entries;
     }
   }
+  const backupPath = `${configPath}.bak-${new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14)}`;
+  copyFileSync(configPath, backupPath);
   writeFileSync(configPath, `${JSON.stringify(raw, null, 2)}\n`, "utf-8");
-  console.log(`\nYazıldı: ${configPath}`);
+  console.log(`\nYazıldı: ${configPath}\nYedek: ${backupPath}`);
 }
 
-main();
+try {
+  main();
+} catch (err) {
+  console.error(`Hata: ${err instanceof Error ? err.message : String(err)}`);
+  process.exit(1);
+}
