@@ -22,7 +22,12 @@
  * the package default export, so OpenCode V1 (1.18.29+) keeps every feature.
  */
 
-import { getFallbackChain, getRegisteredAgentNames, loadConfig } from "@/config/config";
+import {
+  getFallbackChain,
+  getRegisteredAgentNames,
+  loadConfig,
+  watchConfig,
+} from "@/config/config";
 import { BACKOFF_BASE_MS, LARGE_CONTEXT_CONTINUATION } from "@/config/constants";
 import type { FallbackConfig, FallbackModel } from "@/config/types";
 import { classifyError, isPermanentRateLimitMessage } from "@/core/decision";
@@ -130,7 +135,7 @@ export interface V2ContextLike {
  * function that stops the event subscription.
  */
 export async function setupV2(ctx: V2ContextLike): Promise<() => void> {
-  const config = loadConfig();
+  let config = loadConfig();
   const logger = createLogger(config.logging);
 
   await logger.info("V2 adapter initialized", {
@@ -155,11 +160,24 @@ export async function setupV2(ctx: V2ContextLike): Promise<() => void> {
     await handleRetry(event, config, logger, ctx);
   });
 
+  const stopWatching = watchConfig((next) => {
+    config = next;
+    setRegisteredAgents(getRegisteredAgentNames(next));
+    void logger.info("V2 config reloaded", {
+      enabled: next.enabled,
+      defaultFallback: next.defaultFallback,
+      agents: Object.keys(next.agents),
+      maxRetries: next.maxRetries,
+      cooldownMs: next.cooldownMs,
+    });
+  });
+
   const controller = new AbortController();
   void subscribeEvents(ctx, controller.signal, logger);
 
   return () => {
     controller.abort();
+    stopWatching();
   };
 }
 

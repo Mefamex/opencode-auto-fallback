@@ -1,4 +1,11 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  unwatchFile,
+  watchFile,
+  writeFileSync,
+} from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
@@ -131,6 +138,48 @@ export function loadConfig(): FallbackConfig {
     return DEFAULT_CONFIG;
   }
 
+  return readConfigAt(configPath);
+}
+
+/** Path of the active fallback config file, or null when none exists yet. */
+export function getConfigPath(): string | null {
+  return findConfigFile();
+}
+
+/**
+ * Watch the fallback config file and call `onChange` with the reloaded config
+ * after every change. Polling (`fs.watchFile`) is used instead of inode-based
+ * `fs.watch` so atomic saves (write temp file + rename), common in editors,
+ * are still detected. Returns a disposer.
+ */
+export function watchConfig(
+  onChange: (config: FallbackConfig) => void,
+  options?: { path?: string; intervalMs?: number; debounceMs?: number },
+): () => void {
+  const configPath = options?.path ?? findConfigFile();
+  if (!configPath) return () => {};
+
+  const intervalMs = options?.intervalMs ?? 500;
+  const debounceMs = options?.debounceMs ?? 100;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const listener = (): void => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = undefined;
+      onChange(readConfigAt(configPath));
+    }, debounceMs);
+  };
+
+  watchFile(configPath, { interval: intervalMs }, listener);
+
+  return () => {
+    if (timer) clearTimeout(timer);
+    unwatchFile(configPath, listener);
+  };
+}
+
+function readConfigAt(configPath: string): FallbackConfig {
   try {
     const content = readFileSync(configPath, "utf-8");
     const raw = JSON.parse(content) as RawConfig;
