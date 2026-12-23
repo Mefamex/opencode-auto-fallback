@@ -28,11 +28,12 @@ _Normalde boş._
   - [x] PR açıklaması: kanıt + test özeti
 
 - [x] **2. Upstream PR #13 takibi** - 2026-12-13'te merge edildi
-  - [ ] Fork `main`'i upstream ile senkronla (çakışma yalnızca `src/__tests__/v2-retry.test.ts`, fork sürümü tutulur)
+  - [x] Fork `main`'i upstream ile senkronla (2026-12-23, `208d0ae`)
 
-- [ ] **3. Upstream issue #14 (V2 sonsuz fallback döngüsü)** - düzeltme `pr/fix-14` dalında
-  - [ ] Fork'a PR aç ve merge et
-  - [ ] Upstream'e PR aç (issue #14'e bağla)
+- [ ] **3. Upstream issue #14 (V2 sonsuz fallback döngüsü)**
+  - [x] Fork PR #6 merge edildi (2026-12-23)
+  - [x] Upstream PR açıldı → https://github.com/HyeokjaeLee/opencode-auto-fallback/pull/15 (`Mefamex:pr/upstream-fix-14`)
+  - [ ] #15 takibi: yorum gelirse yanıtla; merge edilince `pr/upstream-fix-14` dalını sil
 
 ---
 
