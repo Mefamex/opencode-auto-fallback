@@ -35,8 +35,11 @@ OpenCode V2 does not expose `session.summarize`, `session.revert`, or `session.m
 | Large context model switching                                                   | ✅  | ❌ needs `summarize` + message history |
 | Prefill-not-supported recovery                                                  | ✅  | ❌ needs `revert`                      |
 | Compaction prompt injection                                                     | ✅  | ❌ no V2 compaction hook               |
+| Config hot-reload                                                               | ❌  | ✅                                     |
 
 The V2 adapter maps the V1 hooks as follows: `chat.params` → `ctx.session.hook("context", …)`, `event` → `ctx.event.subscribe()`, and error handling → `ctx.session.hook("retry", …)` with `ctx.session.switchModel` + `ctx.session.prompt` for fallback. The configuration format and logging are shared between both runtimes; cooldown handling and fallback notices differ.
+
+**Config hot-reload (V2)**: on OpenCode V2, edits to `fallback.json` apply without a restart (the file is polled every 500 ms; invalid JSON keeps the last good config). Turning the plugin on from `enabled: false` and changing `logging` still need a restart. V1 reads the config once at startup.
 
 ## Installation
 
@@ -306,4 +309,15 @@ bun vitest run
 # Bump version (CI auto-publishes)
 npm version patch --no-git-tag-version
 git push
+```
+
+### Tools
+
+`bun run sync-models` checks the fallback chains in `fallback.json` against the live model list from the local OpenCode server (`opencode api get /api/model`). It is available in this repository only and is not part of the npm package. Without flags it is a dry run that reports dead models and new free models.
+
+```bash
+bun run sync-models                        # dry run
+bun run sync-models -- --write             # remove dead models from every chain (writes a .bak backup first)
+bun run sync-models -- --write --add-new   # also append new free OpenCode models to defaultFallback
+bun run sync-models -- --config <path>     # use another fallback.json
 ```
