@@ -6,6 +6,9 @@
 
 ## 2026-12-23
 
+- **Denetim düzeltmeleri (ana oturum listesi A-E):** cooldown koruması artık run içinde başarısız olan tüm modelleri kapsıyor (#15'e de eklendi); `cleanupSession` run temizliği düzeltildi (#15); `sync-models` boş canlı listede durur ve zinciri boşaltacak `--write`'ı reddeder; V2 testleri gerçek config dosyasını izlemiyor; V2 `session.deleted` session-state kaydını da siliyor; fork doküman başlıklarındaki uzun tireler kaldırıldı.
+  - Doğrulama: `bun run check` ✅; `bunx vitest run` → main 23 dosya, 233 test ✅; `pr/upstream-fix-14` 218 test ✅. Yeni testler önce kırmızı doğrulandı.
+
 - **Upstream issue #14 düzeltmesi (V2 sonsuz fallback döngüsü), `pr/fix-14`:**
   - Model değişikliği (eklentinin kendi geçişi dahil) artık session cooldown'unu silmiyor; cooldown yalnızca süreyle bitiyor.
   - Cooldown sırasında yalnızca az önce bırakılan modelden gelen hata yok sayılıyor (geç hata ya da başka eklentinin modeli geri dayatması); fallback modelin kendi hatası zinciri ilerletiyor.
