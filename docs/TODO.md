@@ -27,9 +27,12 @@ _Normalde boş._
   - [x] `Mefamex:pr/fix-12` dalından PR açıldı
   - [x] PR açıklaması: kanıt + test özeti
 
-- [ ] **2. Upstream PR #13 takibi**
-  - [ ] Maintainer yorum/inceleme isterse yanıtla
-  - [ ] Merge edilirse yerel zinciri upstream sürümüne geçir
+- [x] **2. Upstream PR #13 takibi** - 2026-12-13'te merge edildi
+  - [ ] Fork `main`'i upstream ile senkronla (çakışma yalnızca `src/__tests__/v2-retry.test.ts`, fork sürümü tutulur)
+
+- [ ] **3. Upstream issue #14 (V2 sonsuz fallback döngüsü)** - düzeltme `pr/fix-14` dalında
+  - [ ] Fork'a PR aç ve merge et
+  - [ ] Upstream'e PR aç (issue #14'e bağla)
 
 ---
 

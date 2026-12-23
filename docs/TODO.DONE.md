@@ -4,6 +4,15 @@
 
 ---
 
+## 2026-12-23
+
+- **Upstream issue #14 düzeltmesi (V2 sonsuz fallback döngüsü), `pr/fix-14`:**
+  - Model değişikliği (eklentinin kendi geçişi dahil) artık session cooldown'unu silmiyor; cooldown yalnızca süreyle bitiyor.
+  - Cooldown sırasında yalnızca az önce bırakılan modelden gelen hata yok sayılıyor (geç hata ya da başka eklentinin modeli geri dayatması); fallback modelin kendi hatası zinciri ilerletiyor.
+  - Başarısız model, son görülen model yerine retry olayındaki modelden alınıyor; oturum başına denenen modeller tutuluyor ve bir run'da en fazla 10 geçiş (`MAX_V2_FALLBACK_SWITCHES`). Cooldown bitince yeni run başlıyor.
+  - "Switch to an OpenCode Go model" 429 mesajı kalıcı limit kalıplarına eklendi.
+  - Doğrulama: yeni `src/__tests__/v2-fallback-loop.test.ts` (7 test, önce 6'sı kırmızı doğrulandı); `bunx vitest run` → 22 dosya, 227 test ✅; `bun run check` ✅; `bun run build` ✅.
+
 ## 2026-12-13
 
 - **Çoklu ajan doğrulaması:** 3 bağımsız alt ajan (test koşumu, #12 incelemesi, hot-reload+senkron incelemesi). Sonuçlar ana oturumla çelişmedi: testler 21 dosya/215 test, check ve build PASS; hot-reload PARTIAL, senkron PASS (risklerle).
