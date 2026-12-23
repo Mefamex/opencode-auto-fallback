@@ -1,4 +1,4 @@
-# TODO — opencode-auto-fallback (Mefamex fork)
+# TODO - opencode-auto-fallback (Mefamex fork)
 
 > **Context Anchor:**
 > OpenCode için otomatik model fallback eklentisinin Mefamex fork'u. Hedef: upstream issue #12'yi (fallback başarılı olsa da 429 hatasının ACP katmanına sızması) düzeltmek, `fallback.json` için hot-reload eklemek ve free model listesi döndükçe zincirin senkronlanmasını sağlamak. Upstream: HyeokjaeLee/opencode-auto-fallback (MIT).

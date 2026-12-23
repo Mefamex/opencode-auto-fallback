@@ -1,4 +1,4 @@
-# NOTES — Engineering Memory
+# NOTES - Engineering Memory
 
 > Kod "nasıl"ı, git "ne zaman"ı anlatır; bu dosya "neden"i ve "denenip vazgeçilenleri" saklar.
 
