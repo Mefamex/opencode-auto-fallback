@@ -88,3 +88,25 @@ function withNewFree(base: FallbackEntry[] | undefined, newFree: string[]): Fall
   }
   return merged;
 }
+
+/**
+ * Reasons not to write a sync result back to the config. An empty or broken
+ * live model list would otherwise drop every model from every chain.
+ */
+export function writeBlockers(
+  chains: Record<string, FallbackEntry[]>,
+  available: AvailableModel[],
+  report: ChainSyncReport,
+): string[] {
+  const blockers: string[] = [];
+  if (available.length === 0) {
+    blockers.push("live model list is empty");
+  }
+  for (const [chain, entries] of Object.entries(report.updated)) {
+    const before = chain in chains ? chains[chain].length : 0;
+    if (before > 0 && entries.length === 0) {
+      blockers.push(`${chain} would lose every entry`);
+    }
+  }
+  return blockers;
+}

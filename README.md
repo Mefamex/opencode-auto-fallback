@@ -313,7 +313,7 @@ git push
 
 ### Tools
 
-`bun run sync-models` checks the fallback chains in `fallback.json` against the live model list from the local OpenCode server (`opencode api get /api/model`). It is available in this repository only and is not part of the npm package. Without flags it is a dry run that reports dead models and new free models.
+`bun run sync-models` checks the fallback chains in `fallback.json` against the live model list from the local OpenCode server (`opencode api get /api/model`). It is available in this repository only and is not part of the npm package. Without flags it is a dry run that reports dead models and new free models. It stops without changes if the live model list is empty, and `--write` refuses to empty any chain.
 
 ```bash
 bun run sync-models                        # dry run

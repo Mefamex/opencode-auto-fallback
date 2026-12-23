@@ -15,7 +15,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 
 import type { FallbackEntry } from "../src/config/types";
-import { syncChains, type AvailableModel } from "../src/tools/chain-sync";
+import { syncChains, writeBlockers, type AvailableModel } from "../src/tools/chain-sync";
 
 interface RawFallbackFile {
   defaultFallback?: FallbackEntry[];
@@ -64,7 +64,14 @@ function main(): void {
     if (agent.fallback) chains[`agents.${name}`] = agent.fallback;
   }
 
-  const report = syncChains(chains, loadLiveModels(), {
+  const available = loadLiveModels();
+  if (available.length === 0) {
+    throw new Error(
+      "Canlı model listesi boş geldi (opencode sunucusu çalışıyor mu?). Hiçbir şey değiştirilmedi.",
+    );
+  }
+
+  const report = syncChains(chains, available, {
     addNew,
     addTo: "defaultFallback",
     newFreeProvider: "opencode",
@@ -85,6 +92,11 @@ function main(): void {
   if (!write) {
     console.log("\nKuru çalışma. Uygulamak için: --write (yeni modeller için ayrıca --add-new)");
     return;
+  }
+
+  const blockers = writeBlockers(chains, available, report);
+  if (blockers.length > 0) {
+    throw new Error(`Yazma reddedildi, config değiştirilmedi: ${blockers.join("; ")}`);
   }
 
   for (const [name, entries] of Object.entries(report.updated)) {
