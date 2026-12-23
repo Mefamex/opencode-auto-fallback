@@ -37,9 +37,10 @@ _Normalde boş._
 
 - [ ] **4. README düzeltmeleri** (2026-12-23)
   - [x] #15'e docs commit'i (cooldown, döngü korumaları, zincir tükenmesi)
-  - [x] Upstream PR açıldı → https://github.com/HyeokjaeLee/opencode-auto-fallback/pull/16 (`Mefamex:pr/upstream-docs`, #15'ten bağımsız)
+  - [x] Orta öncelik → https://github.com/HyeokjaeLee/opencode-auto-fallback/pull/16 (`Mefamex:pr/upstream-docs`)
+  - [x] Düşük öncelik → https://github.com/HyeokjaeLee/opencode-auto-fallback/pull/17 (`Mefamex:pr/upstream-docs-low`); #15/#16/#17 her sırayla çakışmasız
   - [x] Fork README'ye hot-reload ve `sync-models` eklendi
-  - [ ] #16 takibi: merge edilince `pr/upstream-docs` dalını sil
+  - [ ] #16 ve #17 takibi: merge edilince `pr/upstream-docs` ve `pr/upstream-docs-low` dallarını sil
 
 ---
 
