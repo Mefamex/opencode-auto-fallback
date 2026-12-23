@@ -33,7 +33,8 @@ const hoisted = vi.hoisted(() => {
 
 vi.mock("@/config/config", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/config/config")>();
-  return { ...actual, loadConfig: vi.fn(() => hoisted.config) };
+  // No-op watcher: setupV2 must not poll the real ~/.config/opencode/fallback.json in tests.
+  return { ...actual, loadConfig: vi.fn(() => hoisted.config), watchConfig: vi.fn(() => () => {}) };
 });
 
 const SESSION = "ses_loop_test";
