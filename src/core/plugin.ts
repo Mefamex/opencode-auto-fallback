@@ -1,9 +1,11 @@
 import {
+  applyConfigInPlace,
   getAgentLargeContextModel,
   getAgentMinContextRatio,
   getLargeContextEligibleAgentNames,
   getRegisteredAgentNames,
   loadConfig,
+  watchConfig,
 } from "@/config/config";
 import {
   COMPACTION_FALLBACK_TOKEN_LIMIT,
@@ -112,7 +114,8 @@ interface CompactingOutput {
 }
 
 export async function createPlugin(context: PluginInput): Promise<PluginHooks> {
-  const config = loadConfig();
+  // Own copy: hot-reload mutates it, and loadConfig() may return the shared DEFAULT_CONFIG.
+  const config = { ...loadConfig() };
   const logger = createLogger(config.logging);
 
   await logger.info("Plugin initialized", {
@@ -127,6 +130,30 @@ export async function createPlugin(context: PluginInput): Promise<PluginHooks> {
     await logger.info("Plugin disabled via config");
     return {};
   }
+
+  // Hot-reload: chains, agents, cooldownMs, maxRetries and context ratios apply
+  // to the next event. `enabled` and `logging` still need a restart.
+  // Native auto-compaction is switched on or off once, at startup. If the startup
+  // config had no large-context model, a model added later stays inert until a
+  // restart, so the plugin never switches while native compaction is also on.
+  // One watcher per createPlugin call; the disposer is not needed because the
+  // watcher is non-persistent and V1 has no teardown hook.
+  const startupHasLargeContext = getLargeContextEligibleAgentNames(config).length > 0;
+  watchConfig((next) => {
+    let applied = next;
+    if (!startupHasLargeContext && getLargeContextEligibleAgentNames(next).length > 0) {
+      applied = withoutLargeContext(next);
+      void logger.warn("Large-context model added; restart opencode to enable it");
+    }
+    applyConfigInPlace(config, applied);
+    setRegisteredAgents(getRegisteredAgentNames(config));
+    void logger.info("Config reloaded", {
+      defaultFallback: config.defaultFallback,
+      agents: Object.keys(config.agents),
+      maxRetries: config.maxRetries,
+      cooldownMs: config.cooldownMs,
+    });
+  });
 
   if (config.autoUpdate) {
     checkForUpdates(currentVersion)
@@ -215,6 +242,14 @@ export async function createPlugin(context: PluginInput): Promise<PluginHooks> {
 
     event: createEventHandler(config, logger, context),
   };
+}
+
+function withoutLargeContext(config: FallbackConfig): FallbackConfig {
+  const agents: FallbackConfig["agents"] = {};
+  for (const [name, agent] of Object.entries(config.agents)) {
+    agents[name] = { ...agent, largeContextModel: false };
+  }
+  return { ...config, defaultLargeContextModel: false, agents };
 }
 
 function createChatParamsHandler(

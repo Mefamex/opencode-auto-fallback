@@ -16,7 +16,8 @@ const hoisted = vi.hoisted(() => ({
 
 vi.mock("@/config/config", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/config/config")>();
-  return { ...actual, loadConfig: vi.fn(() => hoisted.config) };
+  // No real watcher: it would poll the developer's fallback.json.
+  return { ...actual, loadConfig: vi.fn(() => hoisted.config), watchConfig: vi.fn(() => () => {}) };
 });
 
 import { enforceCompactionBoundary } from "@/core/message";

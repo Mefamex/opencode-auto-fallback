@@ -4,6 +4,11 @@
 
 ---
 
+## 2026-12-27
+
+- **V1 config hot-reload:** `fallback.json` değişince V1 hook'larının closure'da tuttuğu config nesnesi yerinde güncelleniyor (`applyConfigInPlace`), agent kaydı yenileniyor. `createPlugin` artık `loadConfig()` kopyasıyla çalışıyor (paylaşılan `DEFAULT_CONFIG` değişmesin). Açılışta large-context modeli yoksa sonradan eklenen model yeniden başlatmaya kadar devre dışı kalıyor (native auto-compaction açıkken çift müdahale olmasın), uyarı loglanıyor. `watchConfig` artık `persistent: false` (izleyici `opencode run`'ı açık tutmaz; V2 de etkilenir). V1 testleri gerçek config'i izlemesin diye `watchConfig` mock'landı. README güncellendi. `docs/fallback.schema.json` config tipiyle karşılaştırıldı, eksik alan yok.
+  - Doğrulama: `bun run check` ✅; `bunx vitest run` → 24 dosya, 243 test ✅; `bun run build` ✅. Yeni `v1-config-reload.test.ts` (10 test) düzeltme olmadan kırmızı doğrulandı. Opus alt ajan iki tur çapraz inceledi; bulgular (geç eklenen large-context modeli, anlamsız test) düzeltildi.
+
 ## 2026-12-23
 
 - **Denetim düzeltmeleri (ana oturum listesi A-E):** cooldown koruması artık run içinde başarısız olan tüm modelleri kapsıyor (#15'e de eklendi); `cleanupSession` run temizliği düzeltildi (#15); `sync-models` boş canlı listede durur ve zinciri boşaltacak `--write`'ı reddeder; V2 testleri gerçek config dosyasını izlemiyor; V2 `session.deleted` session-state kaydını da siliyor; fork doküman başlıklarındaki uzun tireler kaldırıldı.

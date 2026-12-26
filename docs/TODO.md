@@ -9,7 +9,7 @@
 
 - **Sequential Execution:** Active Sprint'i yukarıdan aşağıya takip et.
 - **No Guessing:** Doğrulanmamış varsayımla kod yazma; açık kararlar `docs/ASK.md`'ye (gerekirse), kısıtlar `docs/NOTES.md`'ye.
-- **Red Lines:** `sudo` yok, istenmeyen refactor yok, açık onay olmadan `git push` yok.
+- **Red Lines:** `sudo` yok, istenmeyen refactor yok. Fork'a commit/push: güçlü bir alt ajan çapraz doğruladıktan sonra serbest (2026-12-27). Upstream'e PR/yorum: kullanıcı onayıyla.
 - **Verification Rule:** Her iş `bun run check` + `bunx vitest run` (exit 0) ile kanıtlanmadan "bitti" sayılmaz; `docs/TODO.DONE.md`'ye komut + kısa sonuç yazılır.
 - **Archiving Rule:** Biten iş `TODO.md`'den çıkar, tarih + doğrulama özetiyle `docs/TODO.DONE.md`'nin başına eklenir.
 
@@ -46,12 +46,11 @@ _Normalde boş._
 
 ## 3. High Priority
 
-- [ ] `docs/fallback.schema.json`'u yeni option'larla senkronla (gerekirse)
+_Boş._
 
 ## 4. Backlog
 
 - [ ] Runtime auto-prune: `ctx.model.list()` ile mevcut olmayan modelleri çalışma anında atla (şu an `scripts/sync-models.ts` ile manuel/otomatik çözüm var)
-- [ ] V1 adaptörüne de config hot-reload ekle (şu an sadece V2)
 
 ## 5. Future Roadmap
 

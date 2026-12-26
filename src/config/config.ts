@@ -176,12 +176,27 @@ export function watchConfig(
     }, debounceMs);
   };
 
-  watchFile(configPath, { interval: intervalMs }, listener);
+  // Non-persistent: a config watcher must never keep `opencode run` alive.
+  watchFile(configPath, { interval: intervalMs, persistent: false }, listener);
 
   return () => {
     if (timer) clearTimeout(timer);
     unwatchFile(configPath, listener);
   };
+}
+
+/**
+ * Replace every field of `target` with the fields of `next`, keeping the same
+ * object. V1 hook factories capture the config object in closures, so a reload
+ * must mutate it rather than swap the reference. Keys absent from `next`
+ * (optional fields such as `defaultFallback`) are removed.
+ */
+export function applyConfigInPlace(target: FallbackConfig, next: FallbackConfig): void {
+  const record = target as unknown as Record<string, unknown>;
+  for (const key of Object.keys(record)) {
+    if (!(key in next)) Reflect.deleteProperty(record, key);
+  }
+  Object.assign(target, next);
 }
 
 function readConfigAt(configPath: string): FallbackConfig {
