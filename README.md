@@ -39,7 +39,9 @@ OpenCode V2 does not expose `session.summarize`, `session.revert`, or `session.m
 
 The V2 adapter maps the V1 hooks as follows: `chat.params` → `ctx.session.hook("context", …)`, `event` → `ctx.event.subscribe()`, and error handling → `ctx.session.hook("retry", …)` with `ctx.session.switchModel` + `ctx.session.prompt` for fallback. The configuration format and logging are shared between both runtimes; cooldown handling and fallback notices differ.
 
-**Config hot-reload**: edits to `fallback.json` apply without a restart (the file is polled every 500 ms; invalid JSON keeps the last good config). Turning the plugin on from `enabled: false` and changing `logging` still need a restart. On V1, fallback chains, agents, `cooldownMs`, `maxRetries` and context ratios reload; native auto-compaction is switched on or off at startup, so if the startup config had no large-context model, one added later stays off until a restart (a warning is logged). `enabled: false` also needs a restart.
+**Config hot-reload**: edits to `fallback.json` apply without a restart (the file is polled every 500 ms; invalid JSON keeps the last good config). Turning the plugin on from `enabled: false` and changing `logging` still need a restart. On V1, fallback chains, agents, `cooldownMs`, `maxRetries`, `skipUnavailableModels` and context ratios reload; native auto-compaction is switched on or off at startup, so if the startup config had no large-context model, one added later stays off until a restart (a warning is logged). `enabled: false` also needs a restart.
+
+**Unavailable models**: before walking a fallback chain the plugin reads OpenCode's live model list for the current project (V1: `client.config.providers()`, V2: `ctx.model.list()`, where `enabled: false` also counts as missing) and skips chain models that are not in it. The list is cached for 5 minutes and refreshed once more before a skip when it is older than 30 s, so a newly connected provider is picked up. If the list cannot be read or is empty, nothing is skipped. Set `skipUnavailableModels: false` to turn this off.
 
 ## Installation
 
@@ -85,6 +87,7 @@ On first run, a default config is auto-created at `~/.config/opencode/fallback.j
   },
   "cooldownMs": 60000,
   "maxRetries": 2,
+  "skipUnavailableModels": true,
   "logging": false,
 }
 ```
@@ -103,6 +106,7 @@ On first run, a default config is auto-created at `~/.config/opencode/fallback.j
 | `agents`                   | `Record<string, AgentConfig>` | `{}`    | Per-agent configuration. Key is agent name (matched case-insensitively, whitespace ignored). See [Agent Config](#agent-config) below.                     |
 | `cooldownMs`               | `number`                      | `60000` | Cooldown in milliseconds after a fallback. V1 applies it after immediate fallbacks; V2 after every fallback (minimum 1000 ms).                            |
 | `maxRetries`               | `number`                      | `2`     | Maximum backoff retry attempts before switching to the fallback chain. Exponential: 2s → 4s → 8s….                                                        |
+| `skipUnavailableModels`    | `boolean`                     | `true`  | Skip fallback models missing from OpenCode's live model list. See **Unavailable models** above.                                                           |
 | `logging`                  | `boolean`                     | `false` | Enable file-based logging to `$XDG_DATA_HOME/opencode/log/fallback.log` (default `~/.local/share/opencode/log/fallback.log`).                             |
 
 #### Agent Config

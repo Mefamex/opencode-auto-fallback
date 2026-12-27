@@ -9,6 +9,7 @@ import {
   setActiveFallbackParams,
   setSessionCooldownModel,
 } from "@/state/context-state";
+import { getModelAvailability } from "@/state/model-availability";
 import { isModelInCooldown, markModelCooldown } from "@/state/provider-state";
 import {
   activateCooldown,
@@ -153,7 +154,17 @@ export async function tryFallbackChain(
   logger: Logger,
   context: PluginInput,
 ): Promise<boolean> {
+  const availability = getModelAvailability(context);
+  await availability?.refresh();
   for (let i = 0; i < chain.length; i++) {
+    if (availability && !(await availability.check(chain[i].providerID, chain[i].modelID))) {
+      await logger.info(`Skipping model not in the live model list ${formatModelKey(chain[i])}`, {
+        sessionID,
+        model: chain[i],
+        remaining: chain.length - i - 1,
+      });
+      continue;
+    }
     if (isModelInCooldown(chain[i].providerID, chain[i].modelID)) {
       await logger.info(`Skipping model in cooldown ${formatModelKey(chain[i])}`, {
         sessionID,

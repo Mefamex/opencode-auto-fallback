@@ -42,6 +42,7 @@ import {
   clearReturnDeferred,
   isSyntheticPromptActive,
 } from "@/state/context-state";
+import { createModelAvailability, setModelAvailability } from "@/state/model-availability";
 import { isModelInCooldown } from "@/state/provider-state";
 import { deactivateCooldown } from "@/state/session-state";
 import { checkContextThreshold } from "@/utils/context";
@@ -130,6 +131,32 @@ export async function createPlugin(context: PluginInput): Promise<PluginHooks> {
     await logger.info("Plugin disabled via config");
     return {};
   }
+
+  // Live model list for this instance (per project); see state/model-availability.
+  setModelAvailability(
+    context,
+    createModelAvailability(
+      async () => {
+        // Typed loosely: older or partial clients may lack config.providers or models.
+        const client = context.client as unknown as {
+          config?: {
+            providers?: () => Promise<{
+              data?: { providers?: Array<{ id: string; models?: Record<string, unknown> }> };
+            }>;
+          };
+        };
+        if (!client.config?.providers) return [];
+        const res = await client.config.providers();
+        return (res.data?.providers ?? []).flatMap((provider) =>
+          Object.keys(provider.models ?? {}).map((modelID) => ({
+            providerID: provider.id,
+            modelID,
+          })),
+        );
+      },
+      () => config.skipUnavailableModels !== false,
+    ),
+  );
 
   // Hot-reload: chains, agents, cooldownMs, maxRetries and context ratios apply
   // to the next event. `enabled` and `logging` still need a restart.

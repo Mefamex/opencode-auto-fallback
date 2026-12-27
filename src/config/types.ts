@@ -56,6 +56,8 @@ export interface FallbackConfig {
   cooldownMs: number;
   maxRetries: number;
   logging: boolean;
+  /** Default true; undefined counts as true. */
+  skipUnavailableModels?: boolean;
 }
 
 export interface SessionState {

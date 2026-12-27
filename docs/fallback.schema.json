@@ -61,6 +61,11 @@
       "default": 2,
       "minimum": 0
     },
+    "skipUnavailableModels": {
+      "type": "boolean",
+      "description": "Skip fallback models missing from OpenCode's live model list (V1: config.providers, V2: model.list, where enabled: false also counts as missing). Refreshed at most every 5 minutes, and once more before skipping when the list is older than 30 seconds. If the list cannot be read or is empty, no model is skipped.",
+      "default": true
+    },
     "logging": {
       "type": "boolean",
       "description": "Enable file-based logging to $XDG_DATA_HOME/opencode/log/fallback.log (default ~/.local/share/opencode/log/fallback.log)",

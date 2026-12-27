@@ -109,3 +109,15 @@ export const CONTEXT_THRESHOLD_RATIO = 0.95;
 
 /** Estimated characters per token for rough context size estimation */
 export const ESTIMATED_CHARS_PER_TOKEN = 4;
+
+/** How long the live model list is trusted before a fallback refreshes it. */
+export const MODEL_LIST_TTL_MS = 5 * 60_000;
+
+/** Longest a fallback waits for the live model list before walking the chain. */
+export const MODEL_LIST_FETCH_TIMEOUT_MS = 2_000;
+
+/** A missing model forces a refresh first when the last fetch is older than this. */
+export const MODEL_LIST_MIN_REFRESH_MS = 30_000;
+
+/** An unsettled model-list fetch older than this is abandoned and restarted. */
+export const MODEL_LIST_STUCK_FETCH_MS = 10_000;
