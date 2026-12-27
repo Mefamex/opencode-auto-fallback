@@ -12,6 +12,7 @@ export function createMockContext(overrides?: {
   get?: ReturnType<typeof vi.fn>;
   summarize?: ReturnType<typeof vi.fn>;
   status?: ReturnType<typeof vi.fn>;
+  providers?: ReturnType<typeof vi.fn>;
 }) {
   const mockAbort = overrides?.abort ?? vi.fn().mockResolvedValue(undefined);
   const mockChildren = overrides?.children ?? vi.fn().mockResolvedValue({ data: [] });
@@ -41,6 +42,7 @@ export function createMockContext(overrides?: {
       tui: {
         showToast: mockShowToast,
       },
+      ...(overrides?.providers ? { config: { providers: overrides.providers } } : {}),
     },
     directory: "/mock/dir",
   } as unknown as PluginInput;

@@ -42,7 +42,7 @@ import {
   clearReturnDeferred,
   isSyntheticPromptActive,
 } from "@/state/context-state";
-import { registerModelLister, setModelAvailabilityEnabled } from "@/state/model-availability";
+import { createModelAvailability, setModelAvailability } from "@/state/model-availability";
 import { isModelInCooldown } from "@/state/provider-state";
 import { deactivateCooldown } from "@/state/session-state";
 import { checkContextThreshold } from "@/utils/context";
@@ -132,6 +132,32 @@ export async function createPlugin(context: PluginInput): Promise<PluginHooks> {
     return {};
   }
 
+  // Live model list for this instance (per project); see state/model-availability.
+  setModelAvailability(
+    context,
+    createModelAvailability(
+      async () => {
+        // Typed loosely: older or partial clients may lack config.providers or models.
+        const client = context.client as unknown as {
+          config?: {
+            providers?: () => Promise<{
+              data?: { providers?: Array<{ id: string; models?: Record<string, unknown> }> };
+            }>;
+          };
+        };
+        if (!client.config?.providers) return [];
+        const res = await client.config.providers();
+        return (res.data?.providers ?? []).flatMap((provider) =>
+          Object.keys(provider.models ?? {}).map((modelID) => ({
+            providerID: provider.id,
+            modelID,
+          })),
+        );
+      },
+      () => config.skipUnavailableModels !== false,
+    ),
+  );
+
   // Hot-reload: chains, agents, cooldownMs, maxRetries and context ratios apply
   // to the next event. `enabled` and `logging` still need a restart.
   // Native auto-compaction is switched on or off once, at startup. If the startup
@@ -139,14 +165,6 @@ export async function createPlugin(context: PluginInput): Promise<PluginHooks> {
   // restart, so the plugin never switches while native compaction is also on.
   // One watcher per createPlugin call; the disposer is not needed because the
   // watcher is non-persistent and V1 has no teardown hook.
-  setModelAvailabilityEnabled(config.skipUnavailableModels !== false);
-  registerModelLister(async () => {
-    const res = await context.client.config.providers();
-    return (res.data?.providers ?? []).flatMap((provider) =>
-      Object.keys(provider.models).map((modelID) => ({ providerID: provider.id, modelID })),
-    );
-  });
-
   const startupHasLargeContext = getLargeContextEligibleAgentNames(config).length > 0;
   watchConfig((next) => {
     let applied = next;
@@ -156,7 +174,6 @@ export async function createPlugin(context: PluginInput): Promise<PluginHooks> {
     }
     applyConfigInPlace(config, applied);
     setRegisteredAgents(getRegisteredAgentNames(config));
-    setModelAvailabilityEnabled(config.skipUnavailableModels !== false);
     void logger.info("Config reloaded", {
       defaultFallback: config.defaultFallback,
       agents: Object.keys(config.agents),

@@ -1,75 +1,121 @@
-import { MODEL_LIST_FETCH_TIMEOUT_MS, MODEL_LIST_TTL_MS } from "@/config/constants";
+import {
+  MODEL_LIST_FETCH_TIMEOUT_MS,
+  MODEL_LIST_MIN_REFRESH_MS,
+  MODEL_LIST_STUCK_FETCH_MS,
+  MODEL_LIST_TTL_MS,
+} from "@/config/constants";
 import { formatModelKey } from "@/utils/model";
 
-/** Returns the models OpenCode can currently serve. */
+/** Returns the models OpenCode can currently serve for one plugin instance. */
 export type ModelLister = () => Promise<ReadonlyArray<{ providerID: string; modelID: string }>>;
 
-let lister: ModelLister | undefined;
-let enabled = true;
-// null = unknown: never skip a model we have no information about.
-let available: Set<string> | null = null;
-let fetchedAt = 0;
-let inflight: Promise<void> | undefined;
-
-export function registerModelLister(next: ModelLister | undefined): void {
-  lister = next;
+export interface ModelAvailability {
+  /** Refresh when older than the TTL (or `force`); waits at most `timeoutMs`. */
+  refresh: (options?: { force?: boolean; timeoutMs?: number }) => Promise<void>;
+  /** False only when a live list is known and the model is not in it. */
+  isAvailable: (providerID: string, modelID: string) => boolean;
+  /**
+   * Like `isAvailable`, but before reporting a model as missing it forces one
+   * refresh when the last attempt is older than MODEL_LIST_MIN_REFRESH_MS, so a
+   * provider connected since the last fetch is not skipped.
+   */
+  check: (providerID: string, modelID: string) => Promise<boolean>;
 }
 
-export function setModelAvailabilityEnabled(next: boolean): void {
-  enabled = next;
+interface Fetch {
+  readonly startedAt: number;
+  promise: Promise<void>;
 }
 
 /**
- * Refresh the live model list when it is older than the TTL (or `force`).
- * Waits at most `timeoutMs`; a slow fetch keeps running and lands later.
- * Errors and empty lists keep the last good list (fail open).
+ * Per-instance live model list. Each V1 `createPlugin` / V2 `setupV2` call owns
+ * one, so projects with different providers never share a list.
+ * Fail open: an unknown, empty or failed list skips nothing, and the last good
+ * list is kept.
  */
-export async function refreshAvailableModels(options?: {
-  force?: boolean;
-  timeoutMs?: number;
-}): Promise<void> {
-  if (!enabled || !lister) return;
-  const fresh = available !== null && Date.now() - fetchedAt < MODEL_LIST_TTL_MS;
-  if (fresh && !options?.force) return;
+export function createModelAvailability(
+  lister: ModelLister | undefined,
+  isEnabled: () => boolean = () => true,
+): ModelAvailability {
+  // null = unknown: never skip a model we have no information about.
+  let available: Set<string> | null = null;
+  let fetchedAt = 0;
+  let lastAttemptAt = 0;
+  let inflight: Fetch | undefined;
 
-  if (!inflight) {
-    const list = lister;
-    inflight = (async (): Promise<void> => {
-      try {
-        const models = await list();
-        if (models.length > 0) {
+  function startFetch(list: ModelLister): Fetch {
+    const entry: Fetch = { startedAt: Date.now(), promise: Promise.resolve() };
+    lastAttemptAt = entry.startedAt;
+    entry.promise = Promise.resolve()
+      .then(list)
+      .then(
+        (models) => {
+          // A newer fetch replaced this one (this one hung): ignore its result.
+          if (inflight !== entry || models.length === 0) return;
           available = new Set(models.map((m) => formatModelKey(m)));
           fetchedAt = Date.now();
-        }
-      } catch {
-        // Keep the last good list; the next fallback retries.
-      } finally {
-        inflight = undefined;
-      }
-    })();
+        },
+        () => {
+          // Keep the last good list; the next fallback retries.
+        },
+      )
+      .finally(() => {
+        if (inflight === entry) inflight = undefined;
+      });
+    inflight = entry;
+    return entry;
   }
 
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<void>((resolve) => {
-    timer = setTimeout(resolve, options?.timeoutMs ?? MODEL_LIST_FETCH_TIMEOUT_MS);
-  });
-  try {
-    await Promise.race([inflight, timeout]);
-  } finally {
-    clearTimeout(timer);
+  async function refresh(options?: { force?: boolean; timeoutMs?: number }): Promise<void> {
+    if (!isEnabled() || !lister) return;
+    const fresh = available !== null && Date.now() - fetchedAt < MODEL_LIST_TTL_MS;
+    if (fresh && !options?.force) return;
+
+    // A fetch that never settles must not block every later refresh.
+    const current =
+      inflight && Date.now() - inflight.startedAt < MODEL_LIST_STUCK_FETCH_MS
+        ? inflight
+        : startFetch(lister);
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, options?.timeoutMs ?? MODEL_LIST_FETCH_TIMEOUT_MS);
+    });
+    try {
+      await Promise.race([current.promise, timeout]);
+    } finally {
+      clearTimeout(timer);
+    }
   }
+
+  function isAvailable(providerID: string, modelID: string): boolean {
+    if (!isEnabled() || available === null) return true;
+    return available.has(formatModelKey({ providerID, modelID }));
+  }
+
+  async function check(providerID: string, modelID: string): Promise<boolean> {
+    if (isAvailable(providerID, modelID)) return true;
+    if (Date.now() - lastAttemptAt >= MODEL_LIST_MIN_REFRESH_MS) {
+      await refresh({ force: true });
+    }
+    return isAvailable(providerID, modelID);
+  }
+
+  return { refresh, isAvailable, check };
 }
 
-/** False only when a live list is known and the model is not in it. */
-export function isModelAvailable(providerID: string, modelID: string): boolean {
-  if (!enabled || available === null) return true;
-  return available.has(formatModelKey({ providerID, modelID }));
+const byContext = new WeakMap<object, ModelAvailability>();
+
+/** Attach (or with `undefined`, detach) the model list of one plugin instance. */
+export function setModelAvailability(
+  context: object,
+  availability: ModelAvailability | undefined,
+): void {
+  if (availability) byContext.set(context, availability);
+  else byContext.delete(context);
 }
 
-export function resetModelAvailability(): void {
-  lister = undefined;
-  enabled = true;
-  available = null;
-  fetchedAt = 0;
-  inflight = undefined;
+/** The instance's model list; an unknown context never skips anything. */
+export function getModelAvailability(context: object): ModelAvailability | undefined {
+  return byContext.get(context);
 }

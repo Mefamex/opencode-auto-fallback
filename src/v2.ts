@@ -51,10 +51,9 @@ import {
   setSessionOriginalAgent,
 } from "@/state/context-state";
 import {
-  isModelAvailable,
-  refreshAvailableModels,
-  registerModelLister,
-  setModelAvailabilityEnabled,
+  createModelAvailability,
+  getModelAvailability,
+  setModelAvailability,
 } from "@/state/model-availability";
 import { isModelInCooldown, markModelCooldown } from "@/state/provider-state";
 import {
@@ -77,6 +76,13 @@ export interface V2ModelRef {
   readonly id: string;
   readonly providerID: string;
   readonly variant?: string;
+}
+
+/** Entry of `ctx.model.list()` (subset of `Model.Info`). */
+export interface V2ModelInfo {
+  readonly id: string;
+  readonly providerID: string;
+  readonly enabled?: boolean;
 }
 
 /** Mutable event passed to the V2 `retry` session hook. */
@@ -143,14 +149,15 @@ export interface V2ContextLike {
   };
   /** Live model list (`ctx.model.list()`); optional so older hosts still load. */
   readonly model?: {
-    readonly list: () => Promise<{
-      readonly data?: ReadonlyArray<{
-        readonly id: string;
-        readonly providerID: string;
-        readonly enabled?: boolean;
-      }>;
-    }>;
+    readonly list: (input?: { location?: { directory?: string } }) => Promise<
+      | V2ModelInfo[]
+      | {
+          readonly data?: readonly V2ModelInfo[];
+        }
+    >;
   };
+  /** The project this plugin instance serves; scopes `model.list()`. */
+  readonly location?: { readonly directory?: string };
 }
 
 /**
@@ -175,15 +182,22 @@ export async function setupV2(ctx: V2ContextLike): Promise<() => void> {
   }
 
   setRegisteredAgents(getRegisteredAgentNames(config));
-  setModelAvailabilityEnabled(config.skipUnavailableModels !== false);
   const modelApi = ctx.model;
-  registerModelLister(
-    modelApi
-      ? async () =>
-          ((await modelApi.list()).data ?? [])
-            .filter((m) => m.enabled !== false)
-            .map((m) => ({ providerID: m.providerID, modelID: m.id }))
-      : undefined,
+  const directory = ctx.location?.directory;
+  setModelAvailability(
+    ctx,
+    createModelAvailability(
+      modelApi
+        ? async () => {
+            const res = await modelApi.list(directory ? { location: { directory } } : undefined);
+            const models = Array.isArray(res) ? res : (res.data ?? []);
+            return models
+              .filter((m) => m.enabled !== false)
+              .map((m) => ({ providerID: m.providerID, modelID: m.id }));
+          }
+        : undefined,
+      () => config.skipUnavailableModels !== false,
+    ),
   );
 
   await ctx.session.hook("context", (event) => {
@@ -196,7 +210,6 @@ export async function setupV2(ctx: V2ContextLike): Promise<() => void> {
   const stopWatching = watchConfig((next) => {
     config = next;
     setRegisteredAgents(getRegisteredAgentNames(next));
-    setModelAvailabilityEnabled(next.skipUnavailableModels !== false);
     void logger.info("V2 config reloaded", {
       enabled: next.enabled,
       defaultFallback: next.defaultFallback,
@@ -211,6 +224,7 @@ export async function setupV2(ctx: V2ContextLike): Promise<() => void> {
 
   return () => {
     controller.abort();
+    setModelAvailability(ctx, undefined);
     stopWatching();
   };
 }
@@ -376,13 +390,14 @@ async function triggerFallback(
     return false;
   }
 
-  await refreshAvailableModels();
+  const availability = getModelAvailability(ctx);
+  await availability?.refresh();
   for (const model of chain) {
     const key = formatModelKey(model);
     if (run.tried.has(key) || isModelInCooldown(model.providerID, model.modelID)) {
       continue;
     }
-    if (!isModelAvailable(model.providerID, model.modelID)) {
+    if (availability && !(await availability.check(model.providerID, model.modelID))) {
       await logger.info(`V2 fallback: skipping ${key}, not in the live model list`, { sessionID });
       continue;
     }
