@@ -50,7 +50,6 @@ _Boş._
 
 ## 4. Backlog
 
-- [ ] Runtime auto-prune: `ctx.model.list()` ile mevcut olmayan modelleri çalışma anında atla (şu an `scripts/sync-models.ts` ile manuel/otomatik çözüm var)
 
 ## 5. Future Roadmap
 
