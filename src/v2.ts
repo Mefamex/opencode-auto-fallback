@@ -50,6 +50,12 @@ import {
   setSessionCooldownModel,
   setSessionOriginalAgent,
 } from "@/state/context-state";
+import {
+  isModelAvailable,
+  refreshAvailableModels,
+  registerModelLister,
+  setModelAvailabilityEnabled,
+} from "@/state/model-availability";
 import { isModelInCooldown, markModelCooldown } from "@/state/provider-state";
 import {
   activateCooldown,
@@ -135,6 +141,16 @@ export interface V2ContextLike {
   readonly event: {
     readonly subscribe: (options?: { signal?: AbortSignal }) => AsyncIterable<V2Event>;
   };
+  /** Live model list (`ctx.model.list()`); optional so older hosts still load. */
+  readonly model?: {
+    readonly list: () => Promise<{
+      readonly data?: ReadonlyArray<{
+        readonly id: string;
+        readonly providerID: string;
+        readonly enabled?: boolean;
+      }>;
+    }>;
+  };
 }
 
 /**
@@ -159,6 +175,16 @@ export async function setupV2(ctx: V2ContextLike): Promise<() => void> {
   }
 
   setRegisteredAgents(getRegisteredAgentNames(config));
+  setModelAvailabilityEnabled(config.skipUnavailableModels !== false);
+  const modelApi = ctx.model;
+  registerModelLister(
+    modelApi
+      ? async () =>
+          ((await modelApi.list()).data ?? [])
+            .filter((m) => m.enabled !== false)
+            .map((m) => ({ providerID: m.providerID, modelID: m.id }))
+      : undefined,
+  );
 
   await ctx.session.hook("context", (event) => {
     handleContext(event, logger);
@@ -170,6 +196,7 @@ export async function setupV2(ctx: V2ContextLike): Promise<() => void> {
   const stopWatching = watchConfig((next) => {
     config = next;
     setRegisteredAgents(getRegisteredAgentNames(next));
+    setModelAvailabilityEnabled(next.skipUnavailableModels !== false);
     void logger.info("V2 config reloaded", {
       enabled: next.enabled,
       defaultFallback: next.defaultFallback,
@@ -349,9 +376,14 @@ async function triggerFallback(
     return false;
   }
 
+  await refreshAvailableModels();
   for (const model of chain) {
     const key = formatModelKey(model);
     if (run.tried.has(key) || isModelInCooldown(model.providerID, model.modelID)) {
+      continue;
+    }
+    if (!isModelAvailable(model.providerID, model.modelID)) {
+      await logger.info(`V2 fallback: skipping ${key}, not in the live model list`, { sessionID });
       continue;
     }
     run.tried.add(key);

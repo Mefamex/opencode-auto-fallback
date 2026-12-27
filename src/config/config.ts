@@ -34,6 +34,7 @@ interface RawConfig {
   agents?: Record<string, RawAgentConfig>;
   cooldownMs?: number;
   maxRetries?: number;
+  skipUnavailableModels?: boolean;
   logging?: boolean;
 }
 
@@ -46,6 +47,7 @@ const DEFAULT_CONFIG: FallbackConfig = {
   agents: {},
   cooldownMs: 60_000,
   maxRetries: 2,
+  skipUnavailableModels: true,
   logging: false,
 };
 
@@ -118,6 +120,7 @@ function writeDefaultConfig(configDir: string): string | null {
         agents: DEFAULT_CONFIG.agents,
         cooldownMs: DEFAULT_CONFIG.cooldownMs,
         maxRetries: DEFAULT_CONFIG.maxRetries,
+        skipUnavailableModels: DEFAULT_CONFIG.skipUnavailableModels,
         logging: DEFAULT_CONFIG.logging,
       },
       null,
@@ -231,6 +234,7 @@ function parseConfigContent(content: string): FallbackConfig {
     agents,
     cooldownMs: raw.cooldownMs ?? DEFAULT_CONFIG.cooldownMs,
     maxRetries: raw.maxRetries ?? DEFAULT_CONFIG.maxRetries,
+    skipUnavailableModels: raw.skipUnavailableModels ?? DEFAULT_CONFIG.skipUnavailableModels,
     logging: raw.logging ?? DEFAULT_CONFIG.logging,
   };
 }

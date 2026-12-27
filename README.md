@@ -85,6 +85,7 @@ On first run, a default config is auto-created at `~/.config/opencode/fallback.j
   },
   "cooldownMs": 60000,
   "maxRetries": 2,
+  "skipUnavailableModels": true,
   "logging": false,
 }
 ```
@@ -93,17 +94,18 @@ On first run, a default config is auto-created at `~/.config/opencode/fallback.j
 
 #### Top-level fields
 
-| Field                      | Type                          | Default | Description                                                                                                                                               |
-| -------------------------- | ----------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `enabled`                  | `boolean`                     | `false` | Enable/disable the plugin. Must be `true` for any behavior to work.                                                                                       |
-| `autoUpdate`               | `boolean`                     | `false` | Automatically check for plugin updates on startup and install them. When `false`, updates must be done manually.                                          |
-| `defaultFallback`          | `FallbackEntry[]`             | `[]`    | Fallback model chain used by agents that don't define their own `fallback`. When empty, only agents with an explicit `fallback` field trigger fallback.   |
-| `defaultLargeContextModel` | `string \| false`             | `false` | Model to switch to when an agent's context window fills up. Inherited by agents without their own `largeContextModel`. Set `false` to disable by default. |
-| `defaultMinContextRatio`   | `number`                      | `0.1`   | Minimum fractional increase in context window required to trigger large context fallback (default 10%). Inherited by agents without their own value.      |
-| `agents`                   | `Record<string, AgentConfig>` | `{}`    | Per-agent configuration. Key is agent name (matched case-insensitively, whitespace ignored). See [Agent Config](#agent-config) below.                     |
-| `cooldownMs`               | `number`                      | `60000` | Cooldown in milliseconds after a fallback. V1 applies it after immediate fallbacks; V2 after every fallback (minimum 1000 ms).                            |
-| `maxRetries`               | `number`                      | `2`     | Maximum backoff retry attempts before switching to the fallback chain. Exponential: 2s → 4s → 8s….                                                        |
-| `logging`                  | `boolean`                     | `false` | Enable file-based logging to `$XDG_DATA_HOME/opencode/log/fallback.log` (default `~/.local/share/opencode/log/fallback.log`).                             |
+| Field                      | Type                          | Default | Description                                                                                                                                                                                                    |
+| -------------------------- | ----------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`                  | `boolean`                     | `false` | Enable/disable the plugin. Must be `true` for any behavior to work.                                                                                                                                            |
+| `autoUpdate`               | `boolean`                     | `false` | Automatically check for plugin updates on startup and install them. When `false`, updates must be done manually.                                                                                               |
+| `defaultFallback`          | `FallbackEntry[]`             | `[]`    | Fallback model chain used by agents that don't define their own `fallback`. When empty, only agents with an explicit `fallback` field trigger fallback.                                                        |
+| `defaultLargeContextModel` | `string \| false`             | `false` | Model to switch to when an agent's context window fills up. Inherited by agents without their own `largeContextModel`. Set `false` to disable by default.                                                      |
+| `defaultMinContextRatio`   | `number`                      | `0.1`   | Minimum fractional increase in context window required to trigger large context fallback (default 10%). Inherited by agents without their own value.                                                           |
+| `agents`                   | `Record<string, AgentConfig>` | `{}`    | Per-agent configuration. Key is agent name (matched case-insensitively, whitespace ignored). See [Agent Config](#agent-config) below.                                                                          |
+| `cooldownMs`               | `number`                      | `60000` | Cooldown in milliseconds after a fallback. V1 applies it after immediate fallbacks; V2 after every fallback (minimum 1000 ms).                                                                                 |
+| `maxRetries`               | `number`                      | `2`     | Maximum backoff retry attempts before switching to the fallback chain. Exponential: 2s → 4s → 8s….                                                                                                             |
+| `skipUnavailableModels`    | `boolean`                     | `true`  | Skip fallback models missing from OpenCode's live model list (V1: `config.providers`, V2: `ctx.model.list()`; refreshed at most every 5 minutes). If the list cannot be read or is empty, no model is skipped. |
+| `logging`                  | `boolean`                     | `false` | Enable file-based logging to `$XDG_DATA_HOME/opencode/log/fallback.log` (default `~/.local/share/opencode/log/fallback.log`).                                                                                  |
 
 #### Agent Config
 

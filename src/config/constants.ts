@@ -109,3 +109,9 @@ export const CONTEXT_THRESHOLD_RATIO = 0.95;
 
 /** Estimated characters per token for rough context size estimation */
 export const ESTIMATED_CHARS_PER_TOKEN = 4;
+
+/** How long the live model list is trusted before a fallback refreshes it. */
+export const MODEL_LIST_TTL_MS = 5 * 60_000;
+
+/** Longest a fallback waits for the live model list before walking the chain. */
+export const MODEL_LIST_FETCH_TIMEOUT_MS = 2_000;

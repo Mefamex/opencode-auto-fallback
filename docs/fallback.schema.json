@@ -20,7 +20,9 @@
       "oneOf": [
         {
           "type": "array",
-          "items": { "$ref": "#/$defs/fallbackEntry" },
+          "items": {
+            "$ref": "#/$defs/fallbackEntry"
+          },
           "minItems": 1
         },
         {
@@ -31,7 +33,15 @@
       "default": []
     },
     "defaultLargeContextModel": {
-      "oneOf": [{ "type": "string" }, { "type": "boolean", "enum": [false] }],
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "boolean",
+          "enum": [false]
+        }
+      ],
       "description": "Default model to switch to when an agent's context window fills up. Inherited by agents without their own largeContextModel. Set false to disable large context fallback by default.",
       "default": false
     },
@@ -61,6 +71,11 @@
       "default": 2,
       "minimum": 0
     },
+    "skipUnavailableModels": {
+      "type": "boolean",
+      "description": "Skip fallback models that are missing from OpenCode's live model list (refreshed at most every 5 minutes). If the list cannot be read, no model is skipped.",
+      "default": true
+    },
     "logging": {
       "type": "boolean",
       "description": "Enable file-based logging to $XDG_DATA_HOME/opencode/log/fallback.log (default ~/.local/share/opencode/log/fallback.log)",
@@ -77,7 +92,9 @@
           "oneOf": [
             {
               "type": "array",
-              "items": { "$ref": "#/$defs/fallbackEntry" }
+              "items": {
+                "$ref": "#/$defs/fallbackEntry"
+              }
             },
             {
               "type": "string",
@@ -86,7 +103,15 @@
           ]
         },
         "largeContextModel": {
-          "oneOf": [{ "type": "string" }, { "type": "boolean", "enum": [false] }],
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean",
+              "enum": [false]
+            }
+          ],
           "description": "Model to switch to when this agent's context fills up. Overrides defaultLargeContextModel. Set false to explicitly disable large context fallback for this agent."
         },
         "minContextRatio": {
