@@ -50,7 +50,6 @@ _Boş._
 
 ## 4. Backlog
 
-
 ## 5. Future Roadmap
 
 - [ ] V2 adaptöründe large-context desteği (V2 API'si izin verirse)
