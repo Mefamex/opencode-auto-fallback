@@ -32,6 +32,11 @@ _Normalde boş._
 
 - [x] **3. Upstream issue #14 ve README düzeltmeleri** - #15, #16, #17 upstream'de birleştirildi (v0.4.62, 2026-12-30); fork senkronlandı, PR dalları silindi
 
+- [ ] **4. Upstream sağlamlık ve retry düzeltmeleri** (2026-12-30)
+  - [x] PR A → https://github.com/HyeokjaeLee/opencode-auto-fallback/pull/19 (`Mefamex:pr/upstream-robustness`): V2 `session.deleted` sızıntısı, mesajsız `session.error` çökmesi
+  - [ ] PR B (`Mefamex:pr/upstream-retry-chain`, #19'un üstünde): V1 zincir döngüsü, backoff sıfırlanmaması
+  - [ ] Takip: yorum gelirse yanıtla; merge edilince dalları sil ve fork'u upstream ile senkronla
+
 ---
 
 ## 3. High Priority

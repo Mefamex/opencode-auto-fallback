@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-12-30 (upstream hata avı)
+
+- **Upstream v0.4.62'de 4 hata bulundu ve düzeltildi** (Opus alt ajan hata avı; kod ve testlerle doğrulandı): V1'de retry'ı biten yedek model zincirde tekrar seçiliyor, sonraki model hiç denenmiyordu; backoff sayacı başarılı retry'dan sonra sıfırlanmıyordu (V1+V2); V2 `session.deleted` session-state sızdırıyordu; mesajsız `session.error` (MessageOutputLengthError) V1 işleyicisini çökertiyordu. İki upstream PR: #19 (3+4) ve retry-chain (1+2). Fork'a birleştirildi; fork'a özel ayrıca bozuk `fallback.json` artık sessizce kapanmıyor (her zaman log, V1'de toast).
+  - Doğrulama: her commit'te `bun run check` + vitest (upstream dalları 222/225/231; fork 280 test). Yeni testler düzeltmeden önce kalıyor. Gerçek OpenCode e2e (sahte sağlayıcı, izole dizinler): V2 2.6.7'de backoff hatası üretildi ve düzeltme doğrulandı (3 ayrı tur 2 sn retry; 403 sonrası yedekte taze retry; a→b→c→d zinciri); V1 1.19.6'da zincir hatası üretildi (b sonsuz tekrar) ve düzeltme doğrulandı (b atlandı, c cevap verdi).
+  - Çapraz doğrulama: plan, kod ve PR metinleri için Opus alt ajanlar + agy-desktop (0eaf0796); bulgular (cooldown'da yok sayılan hataların sayacı bozması, immediate geçişte sıfırlanmama, cooldownMs 0, log sırası, belgeler) düzeltildi.
+
 ## 2026-12-30
 
 - **Upstream v0.4.62 fork'a birleştirildi:** upstream #15 (#14 döngü düzeltmesi), #16 ve #17 (README) birleştirildi; repo sahibi ayrıca #18'i ekledi (V2 fallback sonrası "Continue" prompt'u gönderilmiyor, host isteği yeni modelle kendisi yeniden deniyor). Çakışmalar fork sürümü alınıp #18 elle uygulanarak çözüldü; boş kalan try/catch ve geçersiz kalan prompt testi kaldırıldı, NOTES güncellendi. `pr/upstream-fix-14`, `pr/upstream-docs`, `pr/upstream-docs-low` dalları silindi.

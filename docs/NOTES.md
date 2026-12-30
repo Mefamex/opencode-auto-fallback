@@ -23,6 +23,10 @@
 - **Runtime disable:** `config.enabled` false olursa V2 retry hook karara dokunmaz, OpenCode'un kendi retry politikası geçerli olur. `enabled:false` iken başlayan servis sonradan enable'ı görmez (hook'lar kayıtsız) - restart gerekir.
 - **Cooldown alt sınırı:** fallback yolunda `cooldownMs` en az 1000 ms; 0 verilirse retry döngüsü koruması devre dışı kalırdı.
 - **Kısmi hata:** `switchModel` düşerse aktif fallback parametreleri temizlenir ve fallback başarısız sayılır; başarılıysa prompt gönderilmez, host başarısız isteği yeni modelle yeniden dener.
+- **Retry `attempt` numarası (V2, 2.6.7'de ölçüldü):** istek başına sayılır; her yeni isteğin ilk retry event'i `attempt: 2`. Aynı istekte `switchModel` sonrası büyümeye devam eder (2,3 → 5,6 → 8,9). Backoff sıfırlama buna dayanıyor (`trackRetryAttempt`): attempt büyümüyorsa yeni istek. Başarılı `http.response` sinyal olarak KULLANILMADI: 200 sonrası akış koparsa her denemede sıfırlanıp sonsuz retry olur.
+- **V1'de `session.idle`, `session.error`'dan hemen sonra gelir** (1.19.6'da ölçüldü): backoff beklerken tetiklendiği için başarı sinyali olamaz; V1 sıfırlaması `message.updated` (assistant, `time.completed`, `error` yok) ile.
+- **V1 kendi içinde 429'u ~70 sn yeniden dener**, sonra `session.error` gelir; V1 e2e testleri dakikalar sürer. `opencode run` oturum idle olunca çıkar: eklentinin kendi retry'larını görmek için kalıcı `opencode serve` + `opencode run --attach` (V1) / `--server` (V2) gerekir.
+- **E2E düzeneği:** sahte OpenAI-uyumlu sağlayıcı (plan.json ile model başına 429/503/ok/length) + izole `XDG_CONFIG_HOME`/`XDG_DATA_HOME`; V1 için resmi `opencode-ai@1.19.6` izole klasöre kurulur. `finish_reason: length` V1'de `MessageOutputLengthError` üretmez.
 
 ## Model Ecosystem Constraints
 
