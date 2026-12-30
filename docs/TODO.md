@@ -30,17 +30,7 @@ _Normalde boş._
 - [x] **2. Upstream PR #13 takibi** - 2026-12-13'te merge edildi
   - [x] Fork `main`'i upstream ile senkronla (2026-12-23, `208d0ae`)
 
-- [ ] **3. Upstream issue #14 (V2 sonsuz fallback döngüsü)**
-  - [x] Fork PR #6 merge edildi (2026-12-23)
-  - [x] Upstream PR açıldı → https://github.com/HyeokjaeLee/opencode-auto-fallback/pull/15 (`Mefamex:pr/upstream-fix-14`)
-  - [ ] #15 takibi: yorum gelirse yanıtla; merge edilince `pr/upstream-fix-14` dalını sil
-
-- [ ] **4. README düzeltmeleri** (2026-12-23)
-  - [x] #15'e docs commit'i (cooldown, döngü korumaları, zincir tükenmesi)
-  - [x] Orta öncelik → https://github.com/HyeokjaeLee/opencode-auto-fallback/pull/16 (`Mefamex:pr/upstream-docs`)
-  - [x] Düşük öncelik → https://github.com/HyeokjaeLee/opencode-auto-fallback/pull/17 (`Mefamex:pr/upstream-docs-low`); #15/#16/#17 her sırayla çakışmasız
-  - [x] Fork README'ye hot-reload ve `sync-models` eklendi
-  - [ ] #16 ve #17 takibi: merge edilince `pr/upstream-docs` ve `pr/upstream-docs-low` dallarını sil
+- [x] **3. Upstream issue #14 ve README düzeltmeleri** - #15, #16, #17 upstream'de birleştirildi (v0.4.62, 2026-12-30); fork senkronlandı, PR dalları silindi
 
 ---
 

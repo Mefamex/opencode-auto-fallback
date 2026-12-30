@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-12-30
+
+- **Upstream v0.4.62 fork'a birleştirildi:** upstream #15 (#14 döngü düzeltmesi), #16 ve #17 (README) birleştirildi; repo sahibi ayrıca #18'i ekledi (V2 fallback sonrası "Continue" prompt'u gönderilmiyor, host isteği yeni modelle kendisi yeniden deniyor). Çakışmalar fork sürümü alınıp #18 elle uygulanarak çözüldü; boş kalan try/catch ve geçersiz kalan prompt testi kaldırıldı, NOTES güncellendi. `pr/upstream-fix-14`, `pr/upstream-docs`, `pr/upstream-docs-low` dalları silindi.
+  - Doğrulama: `bun run check` ✅; `bun vitest run` → 26 dosya, 266 test ✅. Opus alt ajan birleştirmeyi onayladı (yalnızca iki küçük not, ikisi de düzeltildi).
+  - Canlı liste kontrolü: 83 model; zincirdeki 10 modelden yalnızca `opencode/subq-savant-1.4-free` eksik. `opencode api get /api/model` ilk çağrıda boş liste döndürebiliyor (fail-open kuralı bu durumu karşılıyor).
+
 ## 2026-12-27
 
 - **Runtime auto-prune (canlı model listesinde olmayan fallback modellerini atla):** fallback zinciri yürümeden önce OpenCode'un canlı model listesi okunuyor (V1 `client.config.providers()`, V2 `ctx.model.list()` + `enabled !== false`, `ctx.location` ile proje kapsamlı) ve listede olmayan modeller atlanıyor. Liste eklenti örneği başına (WeakMap), 5 dk önbellek, en fazla 2 sn bekleme, eksik model atlanmadan önce son deneme 30 sn'den eskiyse bir kez tazeleme, 10 sn'de takılan istek bırakılıyor. Fail-open: liste okunamaz/boşsa hiçbir şey atlanmaz. Yeni `skipUnavailableModels` ayarı (varsayılan true, hot-reload). README + schema güncellendi.
