@@ -37,7 +37,7 @@ OpenCode V2 does not expose `session.summarize`, `session.revert`, or `session.m
 | Compaction prompt injection                                                     | ✅  | ❌ no V2 compaction hook               |
 | Config hot-reload                                                               | ✅  | ✅                                     |
 
-The V2 adapter maps the V1 hooks as follows: `chat.params` → `ctx.session.hook("context", …)`, `event` → `ctx.event.subscribe()`, and error handling → `ctx.session.hook("retry", …)` with `ctx.session.switchModel` + `ctx.session.prompt` for fallback. The configuration format and logging are shared between both runtimes; cooldown handling and fallback notices differ.
+The V2 adapter maps the V1 hooks as follows: `chat.params` → `ctx.session.hook("context", …)`, `event` → `ctx.event.subscribe()`, and error handling → `ctx.session.hook("retry", …)` with `ctx.session.switchModel` for fallback; the host then retries the failed request on the new model, so no continuation prompt is sent. The configuration format and logging are shared between both runtimes; cooldown handling and fallback notices differ.
 
 **Config hot-reload**: edits to `fallback.json` apply without a restart (the file is polled every 500 ms; invalid JSON keeps the last good config). Turning the plugin on from `enabled: false` and changing `logging` still need a restart. On V1, fallback chains, agents, `cooldownMs`, `maxRetries`, `skipUnavailableModels` and context ratios reload; native auto-compaction is switched on or off at startup, so if the startup config had no large-context model, one added later stays off until a restart (a warning is logged). `enabled: false` also needs a restart.
 

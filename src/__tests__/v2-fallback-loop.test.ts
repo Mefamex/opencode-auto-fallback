@@ -68,10 +68,8 @@ function createMockV2Context() {
   const switchModel = vi
     .fn<(input: { sessionID: string; model: ModelRef }) => Promise<void>>()
     .mockResolvedValue(undefined);
-  const prompt = vi.fn().mockResolvedValue(undefined);
   return {
     switchModel,
-    prompt,
     retry: (event: RetryEvent) => (hooks.retry as (e: RetryEvent) => Promise<void>)(event),
     context: (event: ContextEvent) => (hooks.context as (e: ContextEvent) => void)(event),
     session: {
@@ -80,7 +78,6 @@ function createMockV2Context() {
         return Promise.resolve({ dispose: vi.fn() });
       }),
       switchModel,
-      prompt,
     },
     event: {
       subscribe: vi.fn(() => ({

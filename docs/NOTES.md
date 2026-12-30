@@ -14,7 +14,7 @@
 
 ## Platform Constraints (OpenCode V2)
 
-- **Retry hook kararı:** `decision: { retry: false }` → hata üst katmana (ACP/kullanıcı) YAYILIR; `{ retry: true, delay }` → istek yeniden denenir. SDK'da "hatayı yut" seçeneği YOK. Bu yüzden issue #12'nin çözümü geçiş sonrası retry istemekten geçiyor. Retry'ın hangi modelle koşacağı API'de belgelenmemiş - bu yüzden `applyFallbackModel`'deki "Continue" prompt'u korundu (çift tur riski kabul edildi; retry veto edilirse oturum yine devam eder).
+- **Retry hook kararı:** `decision: { retry: false }` → hata üst katmana (ACP/kullanıcı) YAYILIR; `{ retry: true, delay }` → istek yeniden denenir. SDK'da "hatayı yut" seçeneği YOK. Bu yüzden issue #12'nin çözümü geçiş sonrası retry istemekten geçiyor. Host retry'da güncel modeli yeniden çözer; bu yüzden upstream #18 (v0.4.62) ile `applyFallbackModel`'deki "Continue" prompt'u kaldırıldı (ikinci, istenmeyen bir tur açıyordu).
 - **Hook zamanlaması:** Retry hook'u OpenCode hata sınıflandırmasını yaptıktan SONRA, retry planlanmadan ÖNCE çalışır. OpenCode'un sonraki denemeyi içeride nasıl yaptığını göstermez.
 - **Config yükleme:** `loadConfig()` plugin `setup` sırasında çağrılır. `autoUpdate: true` config dosyasını İZLEMEZ. Fork'ta `watchConfig()` eklendi: `fs.watchFile` (500 ms polling) + 100 ms debounce ile atomic save'ler de yakalanır; V2 adaptörü değişiklikte config'i tazeler ve agent kayıtlarını yeniler. `enabled:false` iken başlatılan servis yeniden etkinleştirmeyi görmez (hook'lar o anda kayıtsız) - restart gerekir.
 - **`opencode service restart`** çalışan shell'i öldürür (komut "aborted" döner) ama servis yeniden başlar; sonucu `fallback.log`'dan doğrula.
@@ -22,7 +22,7 @@
 - **Bozuk/yarım JSON:** `watchConfig` parse edilemeyen snapshot'ta callback çağırmaz; son iyi config korunur (hardening PR #5).
 - **Runtime disable:** `config.enabled` false olursa V2 retry hook karara dokunmaz, OpenCode'un kendi retry politikası geçerli olur. `enabled:false` iken başlayan servis sonradan enable'ı görmez (hook'lar kayıtsız) - restart gerekir.
 - **Cooldown alt sınırı:** fallback yolunda `cooldownMs` en az 1000 ms; 0 verilirse retry döngüsü koruması devre dışı kalırdı.
-- **Kısmi hata:** `switchModel` başarılıysa sonraki "Continue" prompt'u düşse bile fallback başarılı sayılır (model zaten değişti); switchModel düşerse aktif fallback parametreleri temizlenir.
+- **Kısmi hata:** `switchModel` düşerse aktif fallback parametreleri temizlenir ve fallback başarısız sayılır; başarılıysa prompt gönderilmez, host başarısız isteği yeni modelle yeniden dener.
 
 ## Model Ecosystem Constraints
 

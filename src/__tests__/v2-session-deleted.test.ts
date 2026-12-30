@@ -33,7 +33,6 @@ function createContextWithEvents(events: Array<{ type: string; data?: Record<str
     session: {
       hook: vi.fn(() => Promise.resolve({ dispose: vi.fn() })),
       switchModel: vi.fn().mockResolvedValue(undefined),
-      prompt: vi.fn().mockResolvedValue(undefined),
     },
     event: {
       subscribe: vi.fn(() => ({

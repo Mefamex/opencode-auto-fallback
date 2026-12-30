@@ -80,7 +80,6 @@ function createMockV2Context(models?: Array<ModelRef & { enabled?: boolean }>, d
         return Promise.resolve({ dispose: vi.fn() });
       }),
       switchModel,
-      prompt: vi.fn().mockResolvedValue(undefined),
     },
     event: {
       subscribe: vi.fn(() => ({
