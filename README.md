@@ -41,6 +41,8 @@ The V2 adapter maps the V1 hooks as follows: `chat.params` → `ctx.session.hook
 
 **Config hot-reload**: edits to `fallback.json` apply without a restart (the file is polled every 500 ms; invalid JSON keeps the last good config). Turning the plugin on from `enabled: false` and changing `logging` still need a restart. On V1, fallback chains, agents, `cooldownMs`, `maxRetries`, `skipUnavailableModels` and context ratios reload; native auto-compaction is switched on or off at startup, so if the startup config had no large-context model, one added later stays off until a restart (a warning is logged). `enabled: false` also needs a restart.
 
+**Broken config file**: if `fallback.json` cannot be read or parsed at startup, the plugin stays disabled and writes a warning with the file path and the parse error to the log, even with `logging: false`; on V1 it also shows an error toast. Fix the file and restart opencode.
+
 **Unavailable models**: before walking a fallback chain the plugin reads OpenCode's live model list for the current project (V1: `client.config.providers()`, V2: `ctx.model.list()`, where `enabled: false` also counts as missing) and skips chain models that are not in it. The list is cached for 5 minutes and refreshed once more before a skip when it is older than 30 s, so a newly connected provider is picked up. If the list cannot be read or is empty, nothing is skipped. Set `skipUnavailableModels: false` to turn this off.
 
 ## Installation

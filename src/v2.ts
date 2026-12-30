@@ -23,12 +23,17 @@
  */
 
 import {
+  getConfigLoadError,
   getFallbackChain,
   getRegisteredAgentNames,
   loadConfig,
   watchConfig,
 } from "@/config/config";
-import { BACKOFF_BASE_MS, MAX_V2_FALLBACK_SWITCHES } from "@/config/constants";
+import {
+  BACKOFF_BASE_MS,
+  CONFIG_LOAD_ERROR_MESSAGE,
+  MAX_V2_FALLBACK_SWITCHES,
+} from "@/config/constants";
 import type { FallbackConfig, FallbackModel } from "@/config/types";
 import { classifyError, isPermanentRateLimitMessage } from "@/core/decision";
 import {
@@ -173,6 +178,12 @@ export async function setupV2(ctx: V2ContextLike): Promise<() => void> {
   });
 
   if (!config.enabled) {
+    const loadError = getConfigLoadError();
+    if (loadError) {
+      // Logged even with logging off: otherwise a broken file disables the plugin silently.
+      await createLogger(true).warn(CONFIG_LOAD_ERROR_MESSAGE, loadError);
+      return () => {};
+    }
     await logger.info("Plugin disabled via config (V2)");
     return () => {};
   }

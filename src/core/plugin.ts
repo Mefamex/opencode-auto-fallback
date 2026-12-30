@@ -2,6 +2,7 @@ import {
   applyConfigInPlace,
   getAgentLargeContextModel,
   getAgentMinContextRatio,
+  getConfigLoadError,
   getLargeContextEligibleAgentNames,
   getRegisteredAgentNames,
   loadConfig,
@@ -9,6 +10,7 @@ import {
 } from "@/config/config";
 import {
   COMPACTION_FALLBACK_TOKEN_LIMIT,
+  CONFIG_LOAD_ERROR_MESSAGE,
   TOAST_DURATION_LONG_MS,
   TOAST_DURATION_MS,
 } from "@/config/constants";
@@ -128,6 +130,22 @@ export async function createPlugin(context: PluginInput): Promise<PluginHooks> {
   });
 
   if (!config.enabled) {
+    const loadError = getConfigLoadError();
+    if (loadError) {
+      // Logged even with logging off: otherwise a broken file disables the plugin silently.
+      await createLogger(true).warn(CONFIG_LOAD_ERROR_MESSAGE, loadError);
+      await showToastSafely(
+        context,
+        {
+          title: "Auto-fallback disabled",
+          message: `Could not read ${loadError.path}: ${loadError.error}. Fix it and restart opencode.`,
+          variant: "error",
+          duration: TOAST_DURATION_LONG_MS,
+        },
+        logger,
+      );
+      return {};
+    }
     await logger.info("Plugin disabled via config");
     return {};
   }

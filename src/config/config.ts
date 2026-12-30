@@ -202,10 +202,23 @@ export function applyConfigInPlace(target: FallbackConfig, next: FallbackConfig)
   Object.assign(target, next);
 }
 
+let lastLoadError: { path: string; error: string } | null = null;
+
+/**
+ * Why the last `loadConfig()` fell back to the disabled default, or null when the file was read.
+ * The plugin reports it, so a broken `fallback.json` does not switch the plugin off silently.
+ */
+export function getConfigLoadError(): { path: string; error: string } | null {
+  return lastLoadError;
+}
+
 function readConfigAt(configPath: string): FallbackConfig {
   try {
-    return parseConfigContent(readFileSync(configPath, "utf-8"));
-  } catch {
+    const config = parseConfigContent(readFileSync(configPath, "utf-8"));
+    lastLoadError = null;
+    return config;
+  } catch (err) {
+    lastLoadError = { path: configPath, error: err instanceof Error ? err.message : String(err) };
     return DEFAULT_CONFIG;
   }
 }
