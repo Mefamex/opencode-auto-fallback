@@ -110,10 +110,11 @@ export const CONTEXT_THRESHOLD_RATIO = 0.95;
 /** Estimated characters per token for rough context size estimation */
 export const ESTIMATED_CHARS_PER_TOKEN = 4;
 
-/** How long the live model list is trusted before a fallback refreshes it. */
+/** Logged (even with logging off) when fallback.json cannot be read at startup. */
 export const CONFIG_LOAD_ERROR_MESSAGE =
   "fallback.json could not be read; the plugin stays disabled until the file is fixed and opencode restarts";
 
+/** How long the live model list is trusted before a fallback refreshes it. */
 export const MODEL_LIST_TTL_MS = 5 * 60_000;
 
 /** Longest a fallback waits for the live model list before walking the chain. */

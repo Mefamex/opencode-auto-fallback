@@ -13,9 +13,10 @@ import { createMockContext } from "./mocks";
 // ~/.config/opencode/fallback.json and the real log file are never touched.
 const dirs = vi.hoisted(() => {
   const root = `${process.env.TMPDIR ?? "/tmp"}/fallback-load-error-${process.pid}`;
+  const saved = { config: process.env.XDG_CONFIG_HOME, data: process.env.XDG_DATA_HOME };
   process.env.XDG_CONFIG_HOME = `${root}/config`;
   process.env.XDG_DATA_HOME = `${root}/data`;
-  return { root };
+  return { root, saved };
 });
 
 const configDir = join(dirs.root, "config", "opencode");
@@ -43,7 +44,14 @@ afterEach(() => {
 
 afterAll(() => {
   rmSync(dirs.root, { recursive: true, force: true });
+  restoreEnv("XDG_CONFIG_HOME", dirs.saved.config);
+  restoreEnv("XDG_DATA_HOME", dirs.saved.data);
 });
+
+function restoreEnv(name: string, value: string | undefined): void {
+  if (value === undefined) Reflect.deleteProperty(process.env, name);
+  else process.env[name] = value;
+}
 
 describe("broken fallback.json", () => {
   it("records why the config could not be read and clears it once the file is valid", () => {

@@ -137,6 +137,7 @@ export function loadConfig(): FallbackConfig {
   const configPath = findConfigFile();
 
   if (!configPath) {
+    lastLoadError = null;
     writeDefaultConfig(getConfigDir());
     return DEFAULT_CONFIG;
   }
